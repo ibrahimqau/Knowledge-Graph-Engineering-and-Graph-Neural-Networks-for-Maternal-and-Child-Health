@@ -1,0 +1,7 @@
+Place the ten Pakistan DHS survey files in this folder:
+
+2012-13:  PKIR61FL.DTA  PKBR61FL.DTA  PKKR61FL.DTA  PKHR61FL.DTA  PKPR61FL.DTA
+2017-18:  PKIR71FL.DTA  PKKR71FL.DTA  PKHR71FL.DTA  PKPR71FL.DTA
+          (the 2017 birth history is reconstructed from PKIR71FL.DTA)
+
+Then run:  python run_all.py

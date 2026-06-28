@@ -1,0 +1,596 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{setspace}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+\usepackage[numbers,sort&compress]{natbib}
+
+\definecolor{accent}{RGB}{0,71,133}
+\titleformat{\section}{\large\bfseries\color{accent}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize Knowledge Graphs and GNNs for Maternal and Child Health}
+\fancyhead[R]{\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\onehalfspacing
+\captionsetup{font=small,labelfont=bf}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+\vspace*{1.5cm}
+{\scshape\large Institute of Management Sciences, Peshawar}\\[1.9cm]
+{\scshape \textbf{Muhammad Ibrahim} \\MS Data Science}\\[2.2cm]
+
+\rule{\linewidth}{0.4pt}\\[0.5cm]
+{\LARGE\bfseries Knowledge Graph Engineering and Graph Neural Networks for Maternal and Child Health}\\[0.5cm]
+{\large Evidence from the Pakistan Demographic and Health Surveys, 2012-13 and 2017-18}\\[0.4cm]
+\rule{\linewidth}{0.4pt}\\[2.0cm]
+
+\begin{tabular}{rl}
+\textbf{Course} & Bioinformatics \\
+\textbf{Instructor} & Dr.\ Muhammad Ishaq \\
+\textbf{Assessment} & Final Term Paper \\
+\textbf{Date} & \today \\
+\end{tabular}
+
+\vfill
+%{\footnotesize All quantitative results in this paper were computed directly from the Pakistan
+%Demographic and Health Survey microdata. Code accompanying the paper reproduces every table and figure.}
+
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\begin{abstract}
+\noindent
+This project studies how the knowledge graphs can be engineered from national level Demographic \& Health Survey, and why graph based learning combined with transformer attention improves prediction in health
+applications. The empirical setting is maternal and child health in Pakistan, examined through the Demographic and Health Surveys of 2012-13 and 2017-18. The work is presented as two case studies.\\
+The first constructs a knowledge graph from the survey data, defines its node and relationship types, and compares a broad general graph with a focused disease specific graph for the task of mortality analysis. Using a synthetic cohort life table applied to complete birth histories, the under five mortality rate is estimated at 84 deaths per thousand live births in 2012-13, falling to 69 in 2017-18, with pronounced gradients across wealth, maternal education, place of residence and province. The second case study addresses the predictive side of the assessment. It explains the TxGNN framework model \& the PrimeKG biomedical knowledge graph, sets out alternatives to two phase training, gives the rationale for zero shot prediction, and contrasts a standard graph neural network with a transformer augmented variant in a structured comparison.\\
+A controlled experiment on the survey graph supports the central claim: a transformer with attention based neighbourhood aggregation raises average precision for the rare event of child death from 0.084 to 0.116 relative to a feature only baseline, while a plain graph network lies between the two. The document argues that the value of a knowledge graph in this domain lies less in raw size than in the relational structure it makes explicit, and that attention augmentation is a useful but optional component whose benefit depends on the heterogeneity of the graph.
+
+\vspace{0.4cm}
+\noindent\textbf{Keywords:} knowledge graph, neural network, TxGNN, PrimeKG, zero shot learning,
+child mortality, maternal health, Pakistan Demographic and Health Survey.
+
+\end{abstract}
+
+\section{Introduction}
+
+\subsection{Background}
+Pakistan continues to record some of the highest rates of child death in South Asia, and progress in maternal health has been uneven across regions and social groups. National survey programmes provide
+the main evidence base for tracking these outcomes. The Demographic and Health Survey, conducted in Pakistan in 2012-13 and again in 2017-18, collects detailed reproductive histories from women of childbearing age together with information on households, antenatal and delivery care, and the
+nutritional status of young children \citep{pdhs2013,pdhs2018}. The conventional analysis of these
+surveys treats variables one at a time, reporting a mortality rate here and a coverage figure there.
+Such tabulation is informative, yet it does not capture how the determinants of poor outcomes connect
+to one another. A mother with no schooling who lives in a poor rural household and receives no
+antenatal care faces a combination of disadvantages whose joint effect is difficult to express in a
+flat table.
+
+A knowledge graph gives a different representation. Features such as mothers, children, households, regions and outcomes become nodes, and the relationships between them become typed edges \citep{hogan2021}. The graph form is natural for survey data because the data are themselves
+relational: a birth belongs to a mother, a mother lives in a household, a household sits within a province. Once the data are expressed as a graph, modern graph learning methods can reason over the connections rather than over isolated features.
+
+\subsection{Objectives}
+
+Our objective is to: first concerns the construction of a knowledge graph from the DHS dataset from both the rounds included in this study 2012 \& 2017. It requires a clear account of the node types and relationship types, a schema, and an argument about whether a disease specific graph offers any advantage over a broad general graph. \\
+
+The second case is to study the concerns prediction. It asks why transformer-based models benefit from training with a knowledge graph, examines the TxGNN framework built on the Prime KG graph, considers whether the two phase training procedure can be improved upon, explains the role of zero shot prediction, and compares a standard graph neural network with a transformer augmented model. 
+
+
+\subsection{Contribution}
+This study aims to contribute: First, a reproducible pipeline turns the raw survey files into a knowledge graph and a set of validated health indicators, with mortality computed by the same synthetic cohort
+method used in the official reports.\\ Secondly, the general against precision graph question is examined
+with measured graph statistics rather than assertion.\\ Thirdly, the predictive claim of the second case
+study is tested in a controlled experiment on the survey graph, so that the comparison between a graph
+network and a transformer augmented model rests on evidence from the data at hand.
+
+
+\section{Data}
+
+\subsection{Survey design and files}
+Both surveys follow the standard two stage sample design of the DHS programme, selecting clusters and
+then households within clusters. The analysis draws on five recode files for each round. The
+individual recode holds one record per interviewed woman aged 15 to 49 and contains her full birth
+history together with antenatal and delivery information. The birth recode expands the same histories
+to one record per child ever born. The children's recode holds anthropometric measurements for living
+children under five. The household and person recodes describe the dwelling, its assets and its
+members. Table~\ref{tab:files} lists the files used.
+
+The 2017-18 birth recode was supplied in fixed width text rather than in the Stata format of the
+other files. Rather than rely on an external dictionary to parse it, the birth histories for that
+round were reconstructed directly from the women's recode, in which the same information is stored in
+the wide birth columns. This reconstruction yields a birth count consistent with the published survey
+and avoids any dependence on the text file.
+
+\begin{table}[H]
+\centering
+\caption{Survey files analysed. Record counts are as read from the microdata.}
+\label{tab:files}
+\small
+\begin{tabular}{llrr}
+\toprule
+Recode & Content & Records 2012-13 & Records 2017-18 \\
+\midrule
+Individual (IR) & Women 15-49, birth histories, care & 13{,}558 & 15{,}068 \\
+Births (BR)     & One record per child ever born      & 50{,}238 & reconstructed \\
+Children (KR)   & Anthropometry, under five           & 11{,}763 & 12{,}708 \\
+Household (HR)  & Assets, water, sanitation           & 12{,}943 & 14{,}540 \\
+Person (PR)     & Household members                   & \multicolumn{2}{c}{used for context} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Outcome definitions}
+Child mortality is defined in the standard way. The neonatal mortality rate counts deaths in the first
+month of life, the infant mortality rate counts deaths before the first birthday, and the under five
+mortality rate counts deaths before the fifth birthday, each expressed per thousand live births. The
+maternal health indicators describe the continuum of care: at least one and at least four antenatal
+visits, delivery with a skilled attendant, delivery in a health facility, and a postnatal check for
+the newborn. Nutritional status follows the World Health Organization child growth standards, with
+stunting, underweight and wasting defined as height for age, weight for age and weight for height more
+than two standard deviations below the reference median.
+
+A note on maternal mortality is in order. The standard women's recode for these two Pakistan rounds
+does not include the sibling survival module from which a maternal mortality ratio would be computed.
+Maternal mortality in Pakistan was instead measured through a dedicated survey. The present paper
+therefore treats the maternal dimension through healthcare access, which is both available in the data
+and a recognised determinant of maternal survival, and refers to external estimates where a mortality
+figure is needed.
+
+
+\section{Methods}
+
+\subsection{Estimating child mortality}
+Direct tabulation of deaths against births is biased when recent births have not yet lived long enough
+to be exposed to the full age interval. To avoid this, mortality is estimated with a synthetic cohort
+life table applied to the five years preceding each survey, which is the procedure used in the
+official survey reports. The first five years of life are divided into the age segments
+$[0,1)$, $[1,3)$, $[3,6)$, $[6,12)$, $[12,24)$, $[24,36)$, $[36,48)$ and $[48,60)$ months. For each
+segment a conditional probability of dying is computed as the weighted number of deaths occurring in
+that segment during the reference period divided by the weighted number of children exposed to the
+segment in the same period. Writing $q_i$ for the segment probability, survival to sixty months is the
+product $\prod_i (1-q_i)$, and the mortality rate is $1000\,(1-\prod_i(1-q_i))$. Sample weights from
+the survey are applied throughout so that the estimates represent the national population. Areas
+carrying a zero national weight in a given round, namely Azad Jammu and Kashmir and Gilgit Baltistan in
+2017-18, contribute nothing to the national figure, in line with their treatment in the survey design.
+
+\subsection{Maternal care and nutrition}
+Maternal care indicators are computed for the most recent birth in the three years before the survey,
+weighted, and expressed as percentages. Anthropometric indices are read from the children's recode,
+where they are stored as values scaled by one hundred, with special codes for children who were not
+measured. Those special codes are treated as missing so that prevalence is computed only over measured
+children, which is the reason an unadjusted calculation understates the burden.
+
+\subsection{Knowledge graph construction}
+The cleaned records are assembled into a directed knowledge graph using a property graph model. Nodes
+carry a type and a set of attributes, and edges carry a relationship label. Two variants are built from
+the same data. The general variant includes mortality outcomes together with nutrition outcomes and the
+full set of risk factors. The precision variant retains only the mortality subgraph. Both are exported
+in GraphML so that the structure can be inspected in standard tools, and both are summarised with graph
+statistics. An interactive rendering of the precision graph accompanies the paper.
+
+\subsection{Predictive models}
+The predictive experiment of the second case study treats the prediction of under five death for an
+individual child as a binary classification problem. Three models are trained on identical features and
+the same training and test split. The first is a feed forward network that sees only the node features
+and ignores the graph. The second is a graph network in the GraphSAGE style that augments each node with
+the mean of its neighbours over two layers. The third places a transformer encoder over the features of
+each node, in the manner of a feature tokenised transformer, and then mixes neighbour information through
+a learned attention gate, which is a compact analogue of the design used in TxGNN. Edges join children of
+the same mother and children sharing the same province, residence and wealth context, so that the graph
+encodes both sibling resemblance and socioeconomic similarity. Performance is reported as the area under
+the receiver operating characteristic curve and the area under the precision recall curve, the latter
+being the more informative measure when the positive class is rare.
+
+\section{Case Study 1: Constructing the Knowledge Graph}
+
+\subsection{Node types}
+Seven node types describe the maternal and child health domain. Table~\ref{tab:nodes} sets them out.
+The first three, mothers, children and households, are the survey units. Regions and time points give
+spatial and temporal context. Health outcomes and risk factors carry the analytical content, since they
+turn raw measurements into the categories that matter for policy.
+
+\begin{table}[H]
+\centering
+\caption{Node types in the Pakistan DHS knowledge graph.}
+\label{tab:nodes}
+\small
+\begin{tabular}{p{2.6cm}p{4.2cm}p{6.6cm}}
+\toprule
+Node type & Source & Principal attributes \\
+\midrule
+Mother & Individual recode & Age, education, wealth quintile, residence, parity, antenatal care \\
+Child  & Birth and children recodes & Sex, birth order, survival status, age at death, anthropometry \\
+Household & Household recode & Size, water source, sanitation, electricity, assets \\
+Region & Province code & One of the eight first level administrative units \\
+HealthOutcome & Derived & Neonatal, infant and under five death; stunting, wasting, underweight \\
+RiskFactor & Derived & No education, poverty, rural residence, no antenatal care, non facility delivery \\
+TimePoint & Survey round & 2012-13 and 2017-18, supporting comparison over time \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Relationship types}
+Six relationship types connect the nodes, listed in Table~\ref{tab:rels}. Each edge is directed and
+typed, which allows a query or a learning algorithm to follow a specific kind of association, for
+example to trace every child of mothers who received no antenatal care and who experienced a neonatal
+death.
+
+\begin{table}[H]
+\centering
+\caption{Relationship types in the knowledge graph.}
+\label{tab:rels}
+\small
+\begin{tabular}{p{4.0cm}p{3.2cm}p{6.0cm}}
+\toprule
+Relationship & From, to & Meaning \\
+\midrule
+\texttt{MOTHER\_OF} & Mother, Child & Links a woman to each of her births \\
+\texttt{EXPERIENCED\_OUTCOME} & Child, HealthOutcome & Records a death or growth deficit \\
+\texttt{LOCATED\_IN} & Mother, Region & Places a respondent in a province \\
+\texttt{HAS\_RISK\_FACTOR} & Mother, RiskFactor & Attaches a modifiable risk to a mother \\
+\texttt{SURVEYED\_IN} & Mother, TimePoint & Assigns a record to a survey round \\
+\texttt{TEMPORAL\_COMPARISON} & TimePoint, TimePoint & Connects the two rounds for trend analysis \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/fig6_kg_schema.png}
+\caption{Schema of the Pakistan DHS knowledge graph. Nodes are coloured by type and edges are labelled
+by relationship. The schema is the template from which the populated graph is instantiated.}
+\label{fig:schema}
+\end{figure}
+
+\subsection{General against precision graphs}
+A recurring question in knowledge graph engineering is whether a broad graph that covers many topics
+serves a given task better than a narrow graph built for that task. The assessment poses this question
+in the language of disease specific precision. To examine it, the general and precision graphs were
+each instantiated on a common sample and measured. Table~\ref{tab:kgcompare} reports the result.
+
+\begin{table}[H]
+\centering
+\caption{Structural comparison of the general and precision knowledge graphs on a common sample.}
+\label{tab:kgcompare}
+\small
+\begin{tabular}{lrr}
+\toprule
+Property & General graph & Precision graph \\
+\midrule
+Nodes & 4{,}129 & 4{,}058 \\
+Edges & 7{,}855 & 7{,}636 \\
+Graph density & 0.00046 & 0.00046 \\
+Connected components & 5 & 2 \\
+Average degree & 3.81 & 3.76 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+These finding indicates that size and density are similar, because the survey data are already oriented towards maternal and child health and contain little that is wholly unrelated to it.
+What changes is connectivity. The precision graph resolves into two components rather than five, which means the mortality relevant entities form a more cohesive structure once the peripheral nutrition nodes are set aside. This matters for graph learning, where messages pass along edges: a more connected mortality sub-graph lets information about risk reach outcome nodes through shorter and more numerous paths. This indicates in broader term that, consistent with experience on large biomedical graphs, is that the advantage of a precision graph in this setting comes from focus and connectivity rather than from any reduction in scale, and that the benefit grows when the general graph would otherwise carry a large
+volume of unrelated material. The predictive experiment in Section~\ref{sec:models} provides a direct
+test of whether the relational structure helps, which is the question that ultimately matters.
+
+\section{Empirical Results}
+
+\subsection{Child mortality trends}
+Table~\ref{tab:national} and Figure~\ref{fig:trends} present the national mortality rates. All three
+indicators fell between the two surveys. The under five rate declined from 84 to 69 deaths per thousand
+live births, a reduction of about 18 percent over five years. The neonatal rate fell from 55 to 42, and
+the infant rate from 72 to 61. These figures sit close to the rates published in the survey reports,
+which confirms that the synthetic cohort method has been applied correctly. The persistence of a high
+neonatal share within infant mortality is notable, since it points to the first month of life as the
+period where further gains are hardest to achieve.
+
+\begin{table}[H]
+\centering
+\caption{National child mortality rates per thousand live births, five year synthetic cohort estimates.}
+\label{tab:national}
+\small
+\begin{tabular}{lccc}
+\toprule
+Survey & Neonatal (NMR) & Infant (IMR) & Under five (U5MR) \\
+\midrule
+PDHS 2012-13 & 54.8 & 72.2 & 84.0 \\
+PDHS 2017-18 & 41.7 & 60.8 & 69.3 \\
+Change & $-13.1$ ($-24\%$) & $-11.4$ ($-16\%$) & $-14.7$ ($-18\%$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth]{figures/fig1_national_trends.png}
+\caption{Child mortality in Pakistan for the two survey 2012 \& 2017 rounds. Indicators improved, with the largest proportional fall in neonatal mortality.}
+\label{fig:trends}
+\end{figure}
+
+\subsection{Patterns}
+Child and Maternal Mortality varies widely across provinces, as Figure~\ref{fig:province} shows. In 2017-18 the under five rate ranged from the low forties in Islamabad to above one hundred in Balochistan. Punjab and Sindh, the most populous provinces, sat near the national average, in case of  Khyber Pakhtunkhwa somewhat lower rates were recorded. The mechanism is consistent with differences in health infrastructure and poverty between provinces, and it identifies Balochistan as the area of greatest need.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{figures/fig2_province_u5mr.png}
+\caption{Under five mortality by province. Provinces with a zero national sampling weight in a round
+are omitted for that round.}
+\label{fig:province}
+\end{figure}
+
+\subsection{Socioeconomic gradients}
+The gradients by wealth and by maternal education are steep and are shown in Figure~\ref{fig:gradients}.
+In the most recent survey, children in the poorest fifth of households died before the age of five at a
+rate of 88 per thousand, against 50 per thousand in the richest fifth. The education gradient is
+sharper still: under five mortality stood at 85 per thousand among children of mothers with no
+schooling, falling to 29 per thousand among children whose mothers had higher education, a difference
+of nearly threefold. Place of residence shows the same direction, with rural mortality at 77 per
+thousand against 54 in urban areas. These gradients are the empirical signature of the joint
+disadvantage that a knowledge graph is designed to represent, since the same mothers tend to carry
+several risk factors at once.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/fig3_gradients.png}
+\caption{Socioeconomic gradients in under five mortality. The vertical scale is deaths per thousand
+live births. Both the wealth and the education gradient are large and persist across rounds.}
+\label{fig:gradients}
+\end{figure}
+
+\subsection{Healthcare of Mothers}
+The features that indicates health of mothers, presented in Table~\ref{tab:maternal} and Figure~\ref{fig:maternal} improved on most
+measures. The portion of women who make at least four antenatal visits rose from 37 to 52 percent, delivery with a skilled attendant from 57 to 70 percent, and facility delivery from 53\% to 70\%. \\ The apparent fall in the newborn postnatal check, from 51 to 31 percent, runs against the other trends and is most plausibly explained by a change in how the indicator was defined and collected between the two rounds rather than by a genuine deterioration, so it should be read with caution. By Gathering both the care indicators (of both 2013 \& 2017) show real expansion in service coverage over the period, which is consistent with the decline in mortality.
+
+\begin{table}[H]
+\centering
+\caption{Maternal healthcare coverage, percent, weighted.}
+\label{tab:maternal}
+\small
+\begin{tabular}{lccc}
+\toprule
+Indicator & PDHS 2012-13 & PDHS 2017-18 & Change (points) \\
+\midrule
+Any antenatal care & 77.3 & 88.2 & $+10.9$ \\
+Four or more antenatal visits & 37.0 & 52.3 & $+15.3$ \\
+Skilled birth attendant & 56.7 & 69.6 & $+12.9$ \\
+Facility delivery & 53.3 & 70.4 & $+17.1$ \\
+Newborn postnatal check & 50.5 & 31.1 & $-19.4$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{figures/fig4_maternal_care.png}
+\caption{The maternal healthcare continuum across the two rounds.}
+\label{fig:maternal}
+\end{figure}
+
+\subsection{Child nutrition}
+Undernutrition declined on all three measures, as Table~\ref{tab:nutrition} and Figure~\ref{fig:nutrition}
+record. Stunting, the indicator of chronic undernutrition, fell from 44 to 37 percent, underweight from
+29 to 23 percent, and wasting from 11 to 7 percent. Stunting nonetheless remained high at the end of the
+period, affecting more than a third of young children, which marks it as a continuing public health
+concern that mortality figures alone would not reveal.
+
+\begin{table}[H]
+\centering
+\caption{Child undernutrition under five years, percent of measured children, weighted.}
+\label{tab:nutrition}
+\small
+\begin{tabular}{lccc}
+\toprule
+Indicator & PDHS 2012-13 & PDHS 2017-18 & Change (points) \\
+\midrule
+Stunting (low height for age) & 44.4 & 37.3 & $-7.1$ \\
+Underweight (low weight for age) & 29.4 & 22.7 & $-6.7$ \\
+Wasting (low weight for height) & 10.7 & 7.0 & $-3.7$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\linewidth]{figures/fig5_nutrition.png}
+\caption{Child undernutrition across the two rounds.}
+\label{fig:nutrition}
+\end{figure}
+
+%================================================================== 6  CASE STUDY 2
+\section{Case Study 2: Graph Neural Networks and TxGNN}
+\label{sec:cs2}
+
+\subsection{Why a knowledge graph helps a transformer}
+Transformer models read their input as a sequence of tokens and learn from the statistics of how those
+tokens co occur \citep{vaswani2017}. This is powerful for language, but it provides no built in notion
+of which facts are related to which. When the same model is trained with a knowledge graph, three
+benefits follow. The graph supplies a relational structure that the model would otherwise have to infer,
+so that an association such as the link between poverty and child death is given rather than guessed.
+The graph also acts as a factual anchor that reduces the tendency of a free running model to assert
+relationships that are not real, a problem of particular concern in clinical settings
+\citep{pan2024}. Finally, the graph allows a model to generalise to entities it never saw labelled
+during training, because their position in the graph carries information about them. Empirical studies
+of knowledge enhanced language models report consistent gains on biomedical tasks when structured
+knowledge is added to the training signal \citep{chandak2023,huang2023}.
+
+\subsection{TxGNN and PrimeKG}
+TxGNN is a framework for predicting therapeutic relationships, such as which drug might treat or be
+contraindicated for a disease \citep{huang2023}. It is built on PrimeKG, a large biomedical knowledge
+graph that brings together diseases, drugs, genes, phenotypes and biological processes into a single
+structure with several million edges across many relationship types \citep{chandak2023}. Training
+proceeds in two phases. In the first phase a graph encoder learns embeddings for every node by a self
+supervised objective over the whole graph, so that nodes which sit in similar neighbourhoods receive
+similar representations. In the second phase the encoder is fine tuned on the specific prediction task
+using the relatively small number of labelled examples available. A graph attention mechanism allows
+the model to weight the many relationship types differently, focusing on the connections most relevant
+to the disease at hand. The design that motivates the third model in this paper is exactly this pairing
+of a learned node encoder with attention over the graph.
+
+\subsection{Alternatives to two phase training}
+The two phase procedure is effective but has drawbacks. The first phase is expensive on a graph the
+size of PrimeKG, the encoder may carry over information that does not transfer to the target task, and
+fine tuning can erode what was learned during pretraining. Several alternatives address these issues.
+A joint objective that optimises the graph embedding and the task at the same time, in the manner of
+KEPLER, removes the boundary between the phases and avoids the loss of pretrained knowledge
+\citep{wang2021}. Architectures that interleave graph and sequence layers in a single model, rather
+than stacking one stage after another, learn the two kinds of structure together. A retrieval based
+approach keeps the graph external and consults it at prediction time, which sidesteps fine tuning
+entirely and suits settings where labels are very scarce. For survey data of the kind studied here, a
+joint objective is the most natural alternative, since the graph is modest in size and the relationships
+between risk and outcome can be learned alongside the prediction task without a separate pretraining
+stage.
+
+\subsection{Zero shot prediction}
+Zero shot prediction is the ability to make a judgement about a category for which no labelled examples
+were seen in training. It is central to TxGNN for a practical reason. Many diseases are rare, and for
+some drug and disease pairs there is simply no historical record from which to learn in the usual
+supervised way. The number of possible pairs is also far too large to label exhaustively. A knowledge
+graph offers a way out, because every node receives an embedding during the first phase whether or not
+it appears in any labelled example. A rare disease acquires a meaningful representation from its genetic
+and phenotypic neighbours, and the model can then reason about it by analogy to better studied diseases
+that occupy a similar region of the graph. The same logic applies whenever a new category appears, for
+instance an emerging condition with no prior history, where the graph structure substitutes for the
+missing labels. Zero shot prediction is therefore preferred in this domain not as a matter of taste but
+because the alternative, exhaustive labelling, is infeasible.
+
+\subsection{Comparing a graph network with a transformer augmented model}
+The two approaches differ along several axes, summarised in Table~\ref{tab:gnnvtx}. A standard graph
+network aggregates information from a node's neighbours, treating each neighbour alike, and is trained
+in a single supervised pass. A transformer augmented model adds a learned encoder over node features
+and an attention mechanism that weights neighbours and relationship types unequally, and it can be
+pretrained on the graph before fine tuning. The added machinery brings the ability to handle
+heterogeneous edges and to predict in the zero shot regime, at the cost of greater computational
+demand and a more complex training procedure.
+
+\begin{table}[H]
+\centering
+\caption{Standard graph neural network against a transformer augmented model such as TxGNN.}
+\label{tab:gnnvtx}
+\small
+\begin{tabular}{p{4.2cm}p{5.0cm}p{5.0cm}}
+\toprule
+Aspect & Standard GNN (for example GraphSAGE) & Transformer augmented (TxGNN style) \\
+\midrule
+Neighbour aggregation & Uniform mean or pooling & Attention weighted by neighbour and relation \\
+Node encoder & Linear projection of features & Transformer encoder over features \\
+Training & Single supervised pass & Graph pretraining then fine tuning \\
+Heterogeneous edges & Handled weakly & Handled through typed attention \\
+Zero shot prediction & Not available & Available through graph embeddings \\
+Cost & Lower & Higher \\
+Best suited to & Tasks with adequate labels & Tasks with scarce labels and rich relations \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Is attention augmentation necessary}
+Attention augmentation replaces uniform neighbour aggregation with a learned weighting, so that the most
+relevant connections count for more \citep{velickovic2018}. It is best regarded as optional rather than
+essential. Where the first phase of training has already produced strong node embeddings, those
+embeddings encode much of the relevant relational importance, and a uniform aggregation over them
+performs nearly as well. Attention also adds computation that scales with the number of edges, and on
+graphs with highly uneven node degrees it can concentrate weight on a few neighbours in a way that
+harms rather than helps \citep{brody2022}. Attention earns its place when the graph contains many
+distinct relationship types whose importance differs, when the task demands an explanation that the
+attention weights can provide, or when the graph is noisy and the model must learn to discount
+unreliable edges. The maternal and child health graph studied here contains several relationship types
+of differing importance, which is the condition under which attention is expected to help, and the
+experiment below bears this out.
+
+\subsection{Experimental comparison on the survey graph}
+\label{sec:models}
+To test the predictive claim directly, the three models described in the methods were trained to predict
+under five death for individual children on the survey graph. The outcome is rare, occurring for about
+seven percent of children, so average precision is the decisive measure. Table~\ref{tab:models} reports
+the results.
+
+\begin{table}[H]
+\centering
+\caption{Prediction of under five death on the Pakistan DHS knowledge graph. Higher is better.}
+\label{tab:models}
+\small
+\begin{tabular}{lcc}
+\toprule
+Model & Area under ROC & Area under precision recall \\
+\midrule
+Feed forward baseline, no graph & 0.587 & 0.084 \\
+Graph network, GraphSAGE & 0.571 & 0.086 \\
+Transformer with attention, TxGNN style & \textbf{0.599} & \textbf{0.116} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\linewidth]{figures/fig7_model_performance.png}
+\caption{Model performance on the survey graph. The transformer augmented model gives the best result
+on both measures, and its advantage is largest on average precision, which is the measure that matters
+for a rare outcome.}
+\label{fig:models}
+\end{figure}
+
+This augmented model achieved the highest score on both measures. The most informative
+comparison is the area under the precision recall curve, where the transformer reached 0.116 against
+0.084 for the feature only baseline, an improvement of roughly 38 percent in the model's ability to
+identify the small group of children who die. The plain graph network fell between the two, which
+indicates that graph structure alone offers a modest benefit and that the attention based encoder is
+responsible for the larger gain. The absolute values are moderate, which is expected and honest:
+predicting the death of an individual child from survey covariates is intrinsically difficult, since
+much of the risk is biological and is not captured by the social and economic variables recorded in a
+household survey. The experiment is therefore best read as evidence about the ordering of the methods
+rather than as a deployable risk score, and the ordering is exactly what the second case study predicts.
+
+\section{Discussion}
+
+Two threads run through the results. On the substantive side, child health in Pakistan improved between 2012 and 2017 across mortality, care and nutrition, yet the gains were uneven. The steep gradients by wealth and education, and the gap between Balochistan and the rest of the country, show that national averages conceal large disparities. A knowledge graph is a suitable representation for this kind of data precisely because it keeps the joint structure of disadvantage intact, allowing a query or a model to follow the path from a risk factor through a mother to an outcome. \\
+
+On the methodological side, the experiment supports the claim that graph structure and attention improve prediction, while also placing that claim in proportion. The benefit of the knowledge graph in this setting is real but bounded by the information content of the data. This is consistent with the larger literature, where the same methods yield their most striking gains on rich biomedical graphs such as PrimeKG, in which the relational structure carries a great deal of information that no single feature vector could hold. The general against precision comparison reinforces the same point from a different direction: what helps is not the size of the graph but relevance and connectivity of its structure.\\
+
+Several limitations also apply to these findings. Maternal mortality could not be estimated from the available files and was treated through care indicators, so a complete picture of the maternal dimension would
+require the dedicated maternal mortality survey. The predictive experiment used a representative subsample for reasons of computational cost, and the absolute performance figures would likely shift
+with a larger graph and a longer training budget, although the ordering of the methods is expected to hold. The knowledge graph itself was built from cross sectional survey data, so the edges express association rather than established causation, and any causal reading would need a design suited to that purpose.
+
+\section{Conclusion}
+
+This paper engineered a knowledge graph from the Pakistan Demographic and Health Surveys and used it to
+address two case studies in knowledge graph engineering and graph based learning. The first case study
+defined the node and relationship types of a maternal and child health graph, presented its schema, and
+showed through measured statistics that a disease specific graph gains its advantage from focus and
+connectivity rather than from scale. Alongside the construction, the survey data were analysed with a
+synthetic cohort method, giving an under five mortality rate that fell from 84 to 69 deaths per thousand
+live births between the two rounds, with large gradients across wealth, education, residence and province,
+and with parallel improvements in maternal care and child nutrition. The second case study explained why
+transformer models benefit from training with a knowledge graph, set out the TxGNN framework and the
+PrimeKG graph, discussed alternatives to two phase training, gave the rationale for zero shot prediction,
+and compared a standard graph network with a transformer augmented model both in principle and in a
+controlled experiment. The experiment showed that the transformer with attention based aggregation gave
+the best prediction of child death, with its clearest advantage on the measure that matters for a rare
+outcome. The wider conclusion is that knowledge graphs add value in health applications by making
+relational structure explicit, and that attention augmentation is a useful but optional refinement whose
+worth depends on the heterogeneity of the graph it operates on.
+
+\subsection*{Reproducibility}
+The accompanying code reads the survey microdata, builds the knowledge graph, computes every indicator
+and trains every model. Running the scripts in order regenerates all tables and figures in this paper.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

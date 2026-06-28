@@ -1,0 +1,26 @@
+{
+  "name": "General KG",
+  "nodes": 4129,
+  "edges": 7855,
+  "density": 0.000461,
+  "components": 5,
+  "avg_degree": 3.805,
+  "avg_rf_to_outcome_path": 3.0,
+  "node_types": {
+    "Region": 8,
+    "TimePoint": 2,
+    "HealthOutcome": 3,
+    "NutritionOutcome": 3,
+    "RiskFactor": 5,
+    "Mother": 1200,
+    "Child": 2908
+  },
+  "relationships": {
+    "TEMPORAL_COMPARISON": 1,
+    "LOCATED_IN": 1200,
+    "SURVEYED_IN": 1200,
+    "HAS_RISK_FACTOR": 2014,
+    "MOTHER_OF": 2908,
+    "EXPERIENCED_OUTCOME": 532
+  }
+}

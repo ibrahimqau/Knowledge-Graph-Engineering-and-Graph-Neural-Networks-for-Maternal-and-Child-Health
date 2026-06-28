@@ -1,0 +1,76 @@
+\begin{thebibliography}{10}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Brody et~al.(2022)Brody, Alon, and Yahav]{brody2022}
+Shaked Brody, Uri Alon, and Eran Yahav.
+\newblock How attentive are graph attention networks?
+\newblock In \emph{International Conference on Learning Representations}, 2022.
+
+\bibitem[Chandak et~al.(2023)Chandak, Huang, and Zitnik]{chandak2023}
+Payal Chandak, Kexin Huang, and Marinka Zitnik.
+\newblock Building a knowledge graph to enable precision medicine.
+\newblock \emph{Scientific Data}, 10\penalty0 (1):\penalty0 67, 2023.
+
+\bibitem[Hogan et~al.(2021)Hogan, Blomqvist, Cochez, d'Amato, de~Melo,
+  Gutierrez, Kirrane, Labra~Gayo, Navigli, Neumaier, et~al.]{hogan2021}
+Aidan Hogan, Eva Blomqvist, Michael Cochez, Claudia d'Amato, Gerard de~Melo,
+  Claudio Gutierrez, Sabrina Kirrane, Jose~Emilio Labra~Gayo, Roberto Navigli,
+  Sebastian Neumaier, et~al.
+\newblock Knowledge graphs.
+\newblock \emph{ACM Computing Surveys}, 54\penalty0 (4):\penalty0 1--37, 2021.
+
+\bibitem[Huang et~al.(2024)Huang, Chandak, Wang, Havaldar, Vaid, Leskovec,
+  Nadkarni, Glicksberg, Gehlenborg, and Zitnik]{huang2023}
+Kexin Huang, Payal Chandak, Qianwen Wang, Shreya Havaldar, Akhil Vaid, Jure
+  Leskovec, Girish~N Nadkarni, Benjamin~S Glicksberg, Nils Gehlenborg, and
+  Marinka Zitnik.
+\newblock A foundation model for clinician centered drug repurposing.
+\newblock \emph{Nature Medicine}, 2024.
+
+\bibitem[{National Institute of Population Studies (NIPS) and
+  ICF}(2019)]{pdhs2018}
+{National Institute of Population Studies (NIPS) and ICF}.
+\newblock Pakistan demographic and health survey 2017-18.
+\newblock Technical report, NIPS and ICF, Islamabad, Pakistan and Rockville,
+  Maryland, 2019.
+
+\bibitem[{National Institute of Population Studies (NIPS) and ICF
+  International}(2013)]{pdhs2013}
+{National Institute of Population Studies (NIPS) and ICF International}.
+\newblock Pakistan demographic and health survey 2012-13.
+\newblock Technical report, NIPS and ICF International, Islamabad, Pakistan and
+  Calverton, Maryland, 2013.
+
+\bibitem[Pan et~al.(2024)Pan, Luo, Wang, Chen, Wang, and Wu]{pan2024}
+Shirui Pan, Linhao Luo, Yufei Wang, Chen Chen, Jiapu Wang, and Xindong Wu.
+\newblock Unifying large language models and knowledge graphs: A roadmap.
+\newblock \emph{IEEE Transactions on Knowledge and Data Engineering}, 2024.
+
+\bibitem[Vaswani et~al.(2017)Vaswani, Shazeer, Parmar, Uszkoreit, Jones, Gomez,
+  Kaiser, and Polosukhin]{vaswani2017}
+Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones,
+  Aidan~N Gomez, {\L}ukasz Kaiser, and Illia Polosukhin.
+\newblock Attention is all you need.
+\newblock In \emph{Advances in Neural Information Processing Systems},
+  volume~30, 2017.
+
+\bibitem[Veli{\v{c}}kovi{\'c} et~al.(2018)Veli{\v{c}}kovi{\'c}, Cucurull,
+  Casanova, Romero, Li{\`o}, and Bengio]{velickovic2018}
+Petar Veli{\v{c}}kovi{\'c}, Guillem Cucurull, Arantxa Casanova, Adriana Romero,
+  Pietro Li{\`o}, and Yoshua Bengio.
+\newblock Graph attention networks.
+\newblock In \emph{International Conference on Learning Representations}, 2018.
+
+\bibitem[Wang et~al.(2021)Wang, Gao, Zhu, Zhang, Liu, Li, and Tang]{wang2021}
+Xiaozhi Wang, Tianyu Gao, Zhaocheng Zhu, Zhengyan Zhang, Zhiyuan Liu, Juanzi
+  Li, and Jian Tang.
+\newblock Kepler: A unified model for knowledge embedding and pre trained
+  language representation.
+\newblock \emph{Transactions of the Association for Computational Linguistics},
+  9:\penalty0 176--194, 2021.
+
+\end{thebibliography}

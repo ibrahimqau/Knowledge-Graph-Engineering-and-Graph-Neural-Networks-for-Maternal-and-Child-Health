@@ -1,0 +1,7 @@
+Metric,General KG,Precision KG
+Nodes,4129.0,4058.0
+Edges,7855.0,7636.0
+Graph density,0.000461,0.000464
+Connected components,5.0,2.0
+Average degree,3.805,3.763
+Avg risk-to-outcome path (hops),3.0,3.0

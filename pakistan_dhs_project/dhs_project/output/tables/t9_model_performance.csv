@@ -1,0 +1,4 @@
+Model,AUROC,AUPRC
+MLP baseline (no graph),0.587,0.084
+GraphSAGE (GNN),0.571,0.086
+Transformer + attention (TxGNN-style),0.599,0.116
